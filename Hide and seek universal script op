@@ -1,0 +1,190 @@
+--// LocalScript inside StarterGui
+local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
+local LocalPlayer = Players.LocalPlayer
+local UserInputService = game:GetService("UserInputService")
+
+-- Create GUI
+local gui = Instance.new("ScreenGui")
+gui.Name = "SimpleMenu"
+gui.ResetOnSpawn = false
+gui.Parent = LocalPlayer:WaitForChild("PlayerGui")
+
+local frame = Instance.new("Frame")
+frame.Size = UDim2.new(0, 220, 0, 200) -- Increased height for new button
+frame.Position = UDim2.new(0.05, 0, 0.1, 0)
+frame.BackgroundColor3 = Color3.fromRGB(30, 30, 30)
+frame.Active = true
+frame.Draggable = true
+frame.Parent = gui
+
+local title = Instance.new("TextLabel")
+title.Text = "Hide & Seek Menu"
+title.Size = UDim2.new(1, 0, 0, 30)
+title.BackgroundColor3 = Color3.fromRGB(45, 45, 45)
+title.TextColor3 = Color3.new(1, 1, 1)
+title.Font = Enum.Font.GothamBold
+title.TextSize = 16
+title.Parent = frame
+
+-- Buttons
+local espButton = Instance.new("TextButton")
+espButton.Size = UDim2.new(1, -20, 0, 40)
+espButton.Position = UDim2.new(0, 10, 0, 40)
+espButton.Text = "Toggle ESP: OFF"
+espButton.BackgroundColor3 = Color3.fromRGB(60, 60, 60)
+espButton.TextColor3 = Color3.new(1, 1, 1)
+espButton.Font = Enum.Font.Gotham
+espButton.TextSize = 14
+espButton.Parent = frame
+
+local floatButton = Instance.new("TextButton")
+floatButton.Size = UDim2.new(1, -20, 0, 40)
+floatButton.Position = UDim2.new(0, 10, 0, 90)
+floatButton.Text = "Toggle Float: OFF"
+floatButton.BackgroundColor3 = Color3.fromRGB(60, 60, 60)
+floatButton.TextColor3 = Color3.new(1, 1, 1)
+floatButton.Font = Enum.Font.Gotham
+floatButton.TextSize = 14
+floatButton.Parent = frame
+
+local hitboxButton = Instance.new("TextButton")
+hitboxButton.Size = UDim2.new(1, -20, 0, 40)
+hitboxButton.Position = UDim2.new(0, 10, 0, 140)
+hitboxButton.Text = "Toggle Hitboxes: OFF"
+hitboxButton.BackgroundColor3 = Color3.fromRGB(60, 60, 60)
+hitboxButton.TextColor3 = Color3.new(1, 1, 1)
+hitboxButton.Font = Enum.Font.Gotham
+hitboxButton.TextSize = 14
+hitboxButton.Parent = frame
+
+-- State
+local ESPEnabled = false
+local FloatEnabled = false
+local HitboxEnabled = false
+local floatBodyPosition
+
+-- ESP Functions
+local function createOutline(character)
+	if not character:FindFirstChild("ESPHighlight") then
+		local highlight = Instance.new("Highlight")
+		highlight.Name = "ESPHighlight"
+		highlight.FillTransparency = 1
+		highlight.OutlineTransparency = 0
+		highlight.OutlineColor = Color3.fromRGB(0, 255, 0)
+		highlight.Parent = character
+	end
+end
+
+local function removeOutline(character)
+	local highlight = character:FindFirstChild("ESPHighlight")
+	if highlight then
+		highlight:Destroy()
+	end
+end
+
+espButton.MouseButton1Click:Connect(function()
+	ESPEnabled = not ESPEnabled
+	espButton.Text = "Toggle ESP: " .. (ESPEnabled and "ON" or "OFF")
+	if not ESPEnabled then
+		for _, p in ipairs(Players:GetPlayers()) do
+			if p.Character then removeOutline(p.Character) end
+		end
+	end
+end)
+
+RunService.RenderStepped:Connect(function()
+	if ESPEnabled then
+		for _, p in ipairs(Players:GetPlayers()) do
+			if p ~= LocalPlayer and p.Character then
+				createOutline(p.Character)
+			end
+		end
+	end
+end)
+
+-- Float Logic
+local function enableFloat()
+	local char = LocalPlayer.Character
+	if not char then return end
+	local root = char:FindFirstChild("HumanoidRootPart")
+	if not root then return end
+
+	floatBodyPosition = Instance.new("BodyPosition")
+	floatBodyPosition.MaxForce = Vector3.new(0, math.huge, 0)
+	floatBodyPosition.Position = root.Position + Vector3.new(0, 5, 0)
+	floatBodyPosition.Parent = root
+end
+
+local function disableFloat()
+	if floatBodyPosition then
+		floatBodyPosition:Destroy()
+		floatBodyPosition = nil
+	end
+end
+
+floatButton.MouseButton1Click:Connect(function()
+	FloatEnabled = not FloatEnabled
+	floatButton.Text = "Toggle Float: " .. (FloatEnabled and "ON" or "OFF")
+
+	if FloatEnabled then
+		enableFloat()
+	else
+		disableFloat()
+	end
+end)
+
+-- Keep updating float position
+RunService.RenderStepped:Connect(function()
+	if FloatEnabled and floatBodyPosition and LocalPlayer.Character then
+		local root = LocalPlayer.Character:FindFirstChild("HumanoidRootPart")
+		if root then
+			floatBodyPosition.Position = root.Position + Vector3.new(0, 5, 0)
+		end
+	end
+end) 
+
+-- Hitbox Functions
+local function createHitbox(character)
+	if not character:FindFirstChild("HitboxBox") then
+		local root = character:FindFirstChild("HumanoidRootPart")
+		if root then
+			local box = Instance.new("BoxHandleAdornment")
+			box.Name = "HitboxBox"
+			box.Adornee = root
+			box.Size = Vector3.new(4, 6, 2) -- Adjust to your game
+			box.Color3 = Color3.fromRGB(255, 0, 0)
+			box.Transparency = 0.5
+			box.AlwaysOnTop = true
+			box.Parent = root
+		end
+	end
+end
+
+local function removeHitbox(character)
+	local box = character:FindFirstChild("HitboxBox")
+	if box then
+		box:Destroy()
+	end
+end
+
+hitboxButton.MouseButton1Click:Connect(function()
+	HitboxEnabled = not HitboxEnabled
+	hitboxButton.Text = "Toggle Hitboxes: " .. (HitboxEnabled and "ON" or "OFF")
+	if not HitboxEnabled then
+		for _, p in ipairs(Players:GetPlayers()) do
+			if p.Character then removeHitbox(p.Character) end
+		end
+	end
+end)
+
+-- Keep updating hitboxes
+RunService.RenderStepped:Connect(function()
+	if HitboxEnabled then
+		for _, p in ipairs(Players:GetPlayers()) do
+			if p ~= LocalPlayer and p.Character then
+				createHitbox(p.Character)
+			end
+		end
+	end
+end)
